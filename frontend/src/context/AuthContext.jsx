@@ -42,23 +42,27 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.login({ email, password });
-    if (res.success) {
+    if (res && res.success) {
       localStorage.setItem('medisync_token', res.token);
       localStorage.setItem('medisync_user', JSON.stringify(res.user));
       setToken(res.token);
       setUser(res.user);
       return res;
+    } else {
+      throw new Error(res?.message || 'Login failed. Please check your credentials.');
     }
   };
 
   const register = async (userData) => {
     const res = await api.register(userData);
-    if (res.success) {
+    if (res && res.success) {
       localStorage.setItem('medisync_token', res.token);
       localStorage.setItem('medisync_user', JSON.stringify(res.user));
       setToken(res.token);
       setUser(res.user);
       return res;
+    } else {
+      throw new Error(res?.message || 'Registration failed. Please check your details.');
     }
   };
 

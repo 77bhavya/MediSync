@@ -10,6 +10,13 @@ function parseScheduledTimes(times) {
   }
 }
 
+function formatLocalDate(d) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 /**
  * Calculate Adherence Analytics across daily/weekly/monthly periods
  */
@@ -18,14 +25,13 @@ async function getAdherenceAnalytics(req, res, next) {
     const userId = req.user.id;
     const daysCount = parseInt(req.query.days, 10) || 7; // Default 7 days, can be 14 or 30
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayStr = formatLocalDate(new Date());
 
     const dates = [];
     for (let i = daysCount - 1; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      dates.push(d.toISOString().split('T')[0]);
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      dates.push(formatLocalDate(d));
     }
 
     const startDate = dates[0];
@@ -139,7 +145,7 @@ async function getAdherenceAnalytics(req, res, next) {
               }
             } else {
               // Not yet logged: if past date, count as missed
-              if (dateStr < today.toISOString().split('T')[0]) {
+              if (dateStr < todayStr) {
                 dayMissed++;
                 totalMissedOverall++;
                 if (medStatsMap[med.id]) medStatsMap[med.id].missed++;

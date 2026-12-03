@@ -21,16 +21,16 @@ function generateToken(user) {
 // Register a new user
 async function register(req, res, next) {
   try {
-    const { name, email, password, phone, timezone } = req.body;
+    const { name, email, password, phone, timezone } = req.body || {};
 
     // Validation
-    if (!name || name.trim().length < 2) {
+    if (!name || typeof name !== 'string' || name.trim().length < 2) {
       return res.status(400).json({ success: false, message: 'Please provide a valid full name (minimum 2 characters).' });
     }
-    if (!email || !validator.isEmail(email)) {
+    if (!email || typeof email !== 'string' || !validator.isEmail(email.trim())) {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
     }
-    if (!password || password.length < 6) {
+    if (!password || typeof password !== 'string' || password.length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
     }
 
@@ -49,7 +49,13 @@ async function register(req, res, next) {
     // Insert user
     const [userRes] = await query(
       'INSERT INTO users (name, email, password_hash, phone, timezone) VALUES (?, ?, ?, ?, ?)',
-      [name.trim(), cleanEmail, passwordHash, phone ? phone.trim() : null, timezone || 'Asia/Kolkata']
+      [
+        name.trim(),
+        cleanEmail,
+        passwordHash,
+        phone && typeof phone === 'string' && phone.trim() ? phone.trim() : null,
+        timezone && typeof timezone === 'string' && timezone.trim() ? timezone.trim() : 'Asia/Kolkata',
+      ]
     );
 
     const userId = userRes.insertId;
@@ -64,8 +70,8 @@ async function register(req, res, next) {
       id: userId,
       name: name.trim(),
       email: cleanEmail,
-      phone: phone || null,
-      timezone: timezone || 'Asia/Kolkata',
+      phone: phone && typeof phone === 'string' && phone.trim() ? phone.trim() : null,
+      timezone: timezone && typeof timezone === 'string' && timezone.trim() ? timezone.trim() : 'Asia/Kolkata',
     };
 
     const token = generateToken(newUser);
@@ -84,9 +90,9 @@ async function register(req, res, next) {
 // Log in user
 async function login(req, res, next) {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
     }
 

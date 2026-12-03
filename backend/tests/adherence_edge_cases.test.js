@@ -53,7 +53,7 @@ beforeAll(async () => {
 });
 
 describe('MediSync Reminders, Dose Actions & Adherence Edge Cases', () => {
-  const testDate = '2026-10-25';
+  const testDate = new Date().toISOString().slice(0, 10);
 
   test('Action "snoozed" persists to database and does NOT decrement stock', async () => {
     const res = await request(app)

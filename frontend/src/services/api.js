@@ -8,6 +8,8 @@ async function request(endpoint, options = {}) {
   const token = getToken();
   const headers = {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'Bypass-Tunnel-Reminder': 'true',
     ...(token && { Authorization: `Bearer ${token}` }),
     ...options.headers,
   };
@@ -17,26 +19,59 @@ async function request(endpoint, options = {}) {
     headers,
   };
 
+  let response;
   try {
-    const response = await fetch(`${API_BASE}${endpoint}`, config);
-    const data = await response.json();
-
-    if (!response.ok) {
-      if (response.status === 401 && data.code === 'TOKEN_EXPIRED') {
-        localStorage.removeItem('medisync_token');
-        localStorage.removeItem('medisync_user');
-        window.location.href = '/login?expired=1';
-      }
-      const error = new Error(data.message || 'An error occurred while communicating with the server.');
-      error.status = response.status;
-      error.data = data;
-      throw error;
-    }
-
-    return data;
-  } catch (err) {
-    throw err;
+    response = await fetch(`${API_BASE}${endpoint}`, config);
+  } catch (netErr) {
+    const error = new Error(
+      'Unable to connect to the MediSync server. Please ensure the backend server is running and reachable.'
+    );
+    error.status = 0;
+    error.original = netErr;
+    throw error;
   }
+
+  // Safely parse JSON or text response to prevent "Unexpected end of JSON input"
+  let data = null;
+  const text = await response.text();
+
+  if (text && text.trim().length > 0) {
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      // Non-JSON response (e.g. HTML error page or tunnel reminder screen)
+      data = {
+        success: false,
+        message: text.startsWith('<')
+          ? `Server returned HTML (${response.status} ${response.statusText || 'Error'}). If accessing via LocalTunnel, please click through the tunnel reminder page first.`
+          : text,
+      };
+    }
+  } else {
+    // 0-byte empty response (e.g., connection reset, proxy failure, or empty error body)
+    data = {
+      success: false,
+      message: response.ok
+        ? 'Empty response from server.'
+        : `Server error (${response.status} ${response.statusText || 'No response body'}). Please ensure the backend server is running.`,
+    };
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && data.code === 'TOKEN_EXPIRED') {
+      localStorage.removeItem('medisync_token');
+      localStorage.removeItem('medisync_user');
+      window.location.href = '/login?expired=1';
+    }
+    const error = new Error(
+      data.message || `Request failed with status ${response.status} (${response.statusText || 'Error'})`
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
 }
 
 export const api = {

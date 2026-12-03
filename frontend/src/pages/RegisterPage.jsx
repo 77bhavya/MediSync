@@ -21,23 +21,31 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
 
+    if (!name || name.trim().length < 2) {
+      setError('Please provide a valid full name (minimum 2 characters).');
+      return;
+    }
+    if (!email || !email.trim()) {
+      setError('Please provide a valid email address.');
+      return;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+      setError('Password must be at least 6 characters long.');
       return;
     }
 
     setLoading(true);
     try {
       await register({
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password,
-        phone,
-        timezone,
+        phone: phone ? phone.trim() : null,
+        timezone: timezone || 'Asia/Kolkata',
       });
       navigate('/dashboard', { replace: true });
     } catch (err) {
